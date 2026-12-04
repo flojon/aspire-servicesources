@@ -39,7 +39,8 @@ evaluates the callback, a value in a container that reaches the service only ins
 callback, or a callback that a library adds to the container after this package's `BeforeStartEvent`
 handler has run, is not checked up front: an unrewritable value in the first two is logged as a
 warning naming the container, the variable and the service, and the container may fail to start; the
-third is not rewritten.
+third is not rewritten. Neither the rewrite nor the startup check runs under `aspire publish`, so a
+published manifest keeps the container's references as written.
 
 And a consumer's `WaitFor` on it resolves immediately instead of waiting:
 
