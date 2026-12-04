@@ -288,7 +288,7 @@ internal static class UrlContainerReferenceRewrite
                 // The URL is deliberately not in the message: only the key and the service name.
                 // Reached only for a value the dry run did not see (a callback that varies between runs, or
                 // one the dry run skipped), so it is left alone rather than thrown from a callback DCP runs.
-                if (!Warned.GetOrCreateValue(consumer).TryAdd(key, 0))
+                if (!FirstWarning(consumer, $"literal\0{facade.Name}\0{key}"))
                 {
                     return false;
                 }
@@ -302,12 +302,20 @@ internal static class UrlContainerReferenceRewrite
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            if (!FirstWarning(consumer, $"failed\0{key}"))
+            {
+                return false;
+            }
+
             ServiceSourcesLog.Warning(logger, exception,
                 $"Container '{Raw.Escaped(consumer.Name)}': rewriting '{new Name(key)}' for a 'url'-sourced service failed, " +
                 $"so it is left as Aspire produced it.");
             return false;
         }
     }
+
+    private static bool FirstWarning(ContainerResource consumer, string key) =>
+        Warned.GetOrCreateValue(consumer).TryAdd(key, 0);
 
     /// <summary>
     /// How deep <see cref="FacadeOf"/> follows nested expressions. Real connection strings nest a few
