@@ -207,6 +207,42 @@ public class UnconfiguredConfigureCommandTests
     }
 
     [Fact]
+    public async Task Configure_Command_CancelledRightAfterTheSave_ReportsSuccess_AndKeepsTheFile()
+    {
+        var (builder, dir) = Builder();
+        using var cts = new CancellationTokenSource();
+        var command = new UnconfiguredConfigureCommand(
+            Assert.Single(UnconfiguredRegistry.For(builder).Services),
+            new CancellingWriter(dir, cts, afterSave: true),
+            dir);
+
+        var result = await command.ExecuteAsync(Services(Choosing("url")), NullLogger.Instance, cts.Token)
+            .WaitAsync(Patience);
+
+        Assert.True(cts.IsCancellationRequested);
+        Assert.True(result.Success);
+        Assert.Equal("url", SavedSource(dir));
+    }
+
+    [Fact]
+    public async Task Configure_Command_CancelledDuringTheWrite_ReportsCanceled_AndSavesNothing()
+    {
+        var (builder, dir) = Builder();
+        using var cts = new CancellationTokenSource();
+        var command = new UnconfiguredConfigureCommand(
+            Assert.Single(UnconfiguredRegistry.For(builder).Services),
+            new CancellingWriter(dir, cts, afterSave: false),
+            dir);
+
+        var result = await command.ExecuteAsync(Services(Choosing("url")), NullLogger.Instance, cts.Token)
+            .WaitAsync(Patience);
+
+        Assert.True(result.Canceled);
+        Assert.False(File.Exists(LocalJson(dir)));
+        Assert.Empty(Directory.GetFiles(dir, ".incoming-*"));
+    }
+
+    [Fact]
     public async Task Configure_Command_Saved_ReportsSuccess_AndTheSavedNotification()
     {
         var (builder, dir) = Builder();
@@ -372,6 +408,38 @@ public class UnconfiguredConfigureCommandTests
         Assert.Contains("Configure", line);
         Assert.Contains("'inventory'", line);
         Assert.Contains(":<name>:source", line);
+    }
+
+    /// <summary>
+    /// Cancels either once the real save has returned, or from its validation step, which runs after the
+    /// merge and before the scratch file is written.
+    /// </summary>
+    private sealed class CancellingWriter(string appHostDirectory, CancellationTokenSource cts, bool afterSave)
+        : IDeveloperConfigWriter
+    {
+        private readonly JsonFileDeveloperConfigWriter _inner = new(appHostDirectory);
+
+        public async Task<SaveResult> SaveAsync(
+            string serviceName,
+            string source,
+            IReadOnlyDictionary<string, string> fields,
+            CancellationToken cancellationToken,
+            Func<JsonObject, string?>? validateMerged = null)
+        {
+            if (afterSave)
+            {
+                var saved = await _inner.SaveAsync(serviceName, source, fields, cancellationToken, validateMerged);
+                await cts.CancelAsync();
+                return saved;
+            }
+
+            return await _inner.SaveAsync(serviceName, source, fields, cancellationToken, entry =>
+            {
+                var invalid = validateMerged?.Invoke(entry);
+                cts.Cancel();
+                return invalid;
+            });
+        }
     }
 
     private sealed class ListLogger : ILogger

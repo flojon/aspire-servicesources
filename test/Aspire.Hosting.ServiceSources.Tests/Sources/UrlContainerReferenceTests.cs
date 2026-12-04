@@ -402,6 +402,25 @@ public class UrlContainerReferenceTests
     }
 
     [Fact]
+    public async Task PublishMode_LeavesTheContainerUnrewritten_AndRefusesNothing()
+    {
+        // Aspire raises BeforeStartEvent when publishing too; a literal there would be baked into the manifest.
+        var builder = TestHelpers.CreatePublishingBuilder(AppHostDirectory());
+        var inventory = builder.AddService("inventory");
+        var storefront = builder.AddContainer("storefront", "nginx:alpine");
+        var endpoint = inventory.GetEndpoint("https");
+        storefront
+            .WithReference(inventory)
+            .WithEnvironment("T", endpoint.Property(EndpointProperty.TlsEnabled));
+        var callbacks = storefront.Resource.Annotations.OfType<EnvironmentCallbackAnnotation>().ToArray();
+
+        await TestHelpers.PublishBeforeStartEventAsync(builder);
+
+        Assert.Contains(storefront.Resource.Annotations, a => a is EndpointReferenceAnnotation);
+        Assert.Equal(callbacks, storefront.Resource.Annotations.OfType<EnvironmentCallbackAnnotation>());
+    }
+
+    [Fact]
     public async Task AConditionalExpressionOverTheFacade_FailsFastAtStartup()
     {
         var (builder, inventory, storefront) = Arrange();

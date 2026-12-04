@@ -89,7 +89,8 @@ internal static class UnregisteredServiceStartupGuard
 
             var urlServices = registration.UrlServices();
 
-            if (urlServices.Length > 0)
+            // Publish raises BeforeStartEvent too, and a literal written now would land in the manifest.
+            if (urlServices.Length > 0 && builder.ExecutionContext.IsRunMode)
             {
                 foreach (var consumer in @event.Model.Resources.OfType<ContainerResource>())
                 {

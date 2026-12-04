@@ -12,10 +12,10 @@ namespace Aspire.Hosting.ServiceSources.Sources;
 /// environment and argument callbacks are wrapped to emit the URL as a literal instead.
 /// </summary>
 /// <remarks>
-/// Runs from the guard's <c>BeforeStartEvent</c> handler, so a handler subscribed earlier, or a later
-/// one that adds annotations afterwards, escapes it. Wrapping runs the original callback untouched and
-/// only then rewrites values referring to the facade, so other packages' values (and secrets) pass
-/// through.
+/// Runs from the guard's <c>BeforeStartEvent</c> handler, in run mode only, so a handler subscribed
+/// earlier, or a later one that adds annotations afterwards, escapes it. Wrapping runs the original
+/// callback untouched and only then rewrites values referring to the facade, so other packages' values
+/// (and secrets) pass through.
 /// <para>
 /// A connection string built from the facade's endpoint is replaced by its rewritten expression: DCP
 /// resolves the expression for the container network, where the facade has no address.
