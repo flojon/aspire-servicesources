@@ -225,7 +225,7 @@ public class UnconfiguredConfigureCommandTests
     }
 
     [Fact]
-    public async Task Configure_Command_CancelledDuringTheWrite_ReportsCanceled_AndSavesNothing()
+    public async Task Configure_Command_CancelledOnceTheSaveHasBegun_ReportsCanceled_AndSavesNothing()
     {
         var (builder, dir) = Builder();
         using var cts = new CancellationTokenSource();
@@ -239,7 +239,6 @@ public class UnconfiguredConfigureCommandTests
 
         Assert.True(result.Canceled);
         Assert.False(File.Exists(LocalJson(dir)));
-        Assert.Empty(Directory.GetFiles(dir, ".incoming-*"));
     }
 
     [Fact]

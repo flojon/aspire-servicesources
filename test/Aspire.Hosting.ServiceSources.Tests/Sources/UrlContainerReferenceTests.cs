@@ -402,9 +402,28 @@ public class UrlContainerReferenceTests
     }
 
     [Fact]
+    public async Task AValueTheDryRunNeverSaw_ThatCannotBeRewritten_IsWarnedAboutOnce()
+    {
+        // No WithReference, so the container is not dry-run and the wrappers are the only check.
+        var (builder, inventory, storefront) = Arrange();
+        var log = TestHelpers.CaptureServiceSourcesLog(builder);
+        var tls = inventory.GetEndpoint("https").Property(EndpointProperty.TlsEnabled);
+        storefront
+            .WithEnvironment(context => context.EnvironmentVariables["T"] = tls)
+            .WithEnvironment("X", "y")
+            .WithEnvironment("Z", "w");
+
+        await TestHelpers.PublishBeforeStartEventAsync(builder);
+        var env = await CallbackRunner.EnvironmentAsync(storefront.Resource);
+        await CallbackRunner.EnvironmentAsync(storefront.Resource);
+
+        Assert.Same(tls, env["T"]);
+        Assert.Single(log, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("'T'"));
+    }
+
+    [Fact]
     public async Task PublishMode_LeavesTheContainerUnrewritten_AndRefusesNothing()
     {
-        // Aspire raises BeforeStartEvent when publishing too; a literal there would be baked into the manifest.
         var builder = TestHelpers.CreatePublishingBuilder(AppHostDirectory());
         var inventory = builder.AddService("inventory");
         var storefront = builder.AddContainer("storefront", "nginx:alpine");

@@ -12,10 +12,9 @@ namespace Aspire.Hosting.ServiceSources.Sources;
 /// environment and argument callbacks are wrapped to emit the URL as a literal instead.
 /// </summary>
 /// <remarks>
-/// Runs from the guard's <c>BeforeStartEvent</c> handler, in run mode only, so a handler subscribed
-/// earlier, or a later one that adds annotations afterwards, escapes it. Wrapping runs the original
-/// callback untouched and only then rewrites values referring to the facade, so other packages' values
-/// (and secrets) pass through.
+/// Runs, in run mode only, from the guard's <c>BeforeStartEvent</c> handler, so an annotation that a
+/// later handler adds escapes it. Wrapping runs the original callback untouched and only then rewrites
+/// values referring to the facade, so other packages' values (and secrets) pass through.
 /// <para>
 /// A connection string built from the facade's endpoint is replaced by its rewritten expression: DCP
 /// resolves the expression for the container network, where the facade has no address.
@@ -45,6 +44,9 @@ internal static class UrlContainerReferenceRewrite
     private static readonly ConditionalWeakTable<IResourceAnnotation, object> Wrappers = new();
 
     private static readonly object Marker = new();
+
+    /// <summary>Keys already warned about per container, since every wrapper re-scans the whole environment.</summary>
+    private static readonly ConditionalWeakTable<ContainerResource, System.Collections.Concurrent.ConcurrentDictionary<string, byte>> Warned = new();
 
     /// <summary>How long one callback may take during the dry run before it is given up on.</summary>
     internal static readonly TimeSpan DefaultDryRunTimeout = TimeSpan.FromSeconds(5);
@@ -286,6 +288,11 @@ internal static class UrlContainerReferenceRewrite
                 // The URL is deliberately not in the message: only the key and the service name.
                 // Reached only for a value the dry run did not see (a callback that varies between runs, or
                 // one the dry run skipped), so it is left alone rather than thrown from a callback DCP runs.
+                if (!Warned.GetOrCreateValue(consumer).TryAdd(key, 0))
+                {
+                    return false;
+                }
+
                 ServiceSourcesLog.Warning(logger,
                     $"Container '{Raw.Escaped(consumer.Name)}' uses service '{new Name(facade.Name)}', whose source is 'url', " +
                     $"in '{new Name(key)}' in a form this package cannot turn into a literal, so it is left as " +
