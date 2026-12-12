@@ -289,6 +289,60 @@ for the same name throws. To substitute a *different* `ILocalResourceKind` for `
 double), call `AddLocalKind("java", yourKind)` directly — `UseJava()` cannot take a handler
 argument, so it was never able to do that.
 
+## Another AppHost: `kind: apphost`
+
+Run a *different* Aspire AppHost — the checkout of another team's system, say — as a child process of
+yours, and consume the one endpoint it serves as this service. Works with both the `"repository"` and
+the `"path"` source, like any kind.
+
+=== "C#"
+
+    ```csharp
+    catalog.AddService("orders")
+        .WithRepository("https://github.com/example/orders")
+        .AsAppHost(o => o
+            .WithProject("src/Orders.AppHost/Orders.AppHost.csproj")
+            .WithPort(5100));
+    ```
+
+=== "YAML"
+
+    ```yaml
+    services:
+      orders:
+        repository: https://github.com/example/orders
+        kind: apphost
+        apphost:
+          project: src/Orders.AppHost/Orders.AppHost.csproj   # or a single-file apphost.cs
+          port: 5100
+    ```
+
+| Key | Meaning |
+|---|---|
+| `project` | Required. The other AppHost's `.csproj`, or a single-file `.cs` AppHost, relative to the checkout and confined to it. |
+| `port` | Required. The **fixed** port the other AppHost serves the service on. |
+| `scheme` | `http` (default) or `https`. |
+| `launchProfile` | Passed as `--launch-profile`. |
+| `args` | Extra arguments for the other AppHost, passed after `--`. |
+| `env` | Environment variables for its process. |
+
+The process is `dotnet run --project <project>` (`--file` for a `.cs` AppHost), started from the
+project's directory. The other AppHost keeps its own orchestrator and its own dashboard; this AppHost
+only owns the process, so stopping yours stops it.
+
+Two things to know:
+
+- **Fixed port.** The other AppHost's endpoints are allocated by *its* orchestrator, which this
+  AppHost cannot see, so the endpoint you consume has to be one it binds to a fixed port
+  (`WithHttpEndpoint(port: 5100)`), matching `port` here.
+- **Dashboard collisions.** Both AppHosts' launch profiles usually claim the same dashboard and
+  resource-service ports. Move the child's with `env` (for example `ASPNETCORE_URLS`,
+  `ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL`, `ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL`) or pick a launch
+  profile that does.
+
+The resource it adds is a plain executable, so `WaitFor` gates on the process starting, not on the
+other AppHost's resources being healthy.
+
 ## Implementing a kind
 
 A kind implements `ILocalResourceKind` and registers it from an extension

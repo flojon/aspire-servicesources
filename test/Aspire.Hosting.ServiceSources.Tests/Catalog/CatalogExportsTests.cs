@@ -89,7 +89,7 @@ public class CatalogExportsTests
 
         string[] expected =
         [
-            "addService", "addBackingService", "asJava", "asJavaScript", "getServiceEndpoint", "setCheckoutTiming", "useInteractiveServiceConfiguration", "useJava", "useJavaScript",
+            "addService", "addBackingService", "asAppHost", "asJava", "asJavaScript", "getServiceEndpoint", "setCheckoutTiming", "useInteractiveServiceConfiguration", "useJava", "useJavaScript",
             "addServiceCatalog", "withEndpoint", "withHttpEndpoint", "withHttpsEndpoint", "withCommand",
             "withExternalHttpEndpoints",
             $"{nameof(ServiceCatalogBuilder)}.{CamelCase(nameof(ServiceCatalogBuilder.AddService))}",
@@ -108,6 +108,12 @@ public class CatalogExportsTests
             $"{nameof(ServiceDefinitionBuilder)}.{CamelCase(nameof(ServiceDefinitionBuilder.WithBuildGroup))}",
             $"{nameof(ServiceCatalogBuilder)}.{CamelCase(nameof(ServiceCatalogBuilder.AddRepository))}",
             $"{nameof(RepositoryBuilder)}.{CamelCase(nameof(RepositoryBuilder.WithPrepare))}",
+            "ExternalAppHostKindOptionsBuilder.withProject",
+            "ExternalAppHostKindOptionsBuilder.withLaunchProfile",
+            "ExternalAppHostKindOptionsBuilder.withArgs",
+            "ExternalAppHostKindOptionsBuilder.withEnvironment",
+            "ExternalAppHostKindOptionsBuilder.withPort",
+            "ExternalAppHostKindOptionsBuilder.withScheme",
             "JavaKindOptionsBuilder.withWorkingDirectory",
             "JavaKindOptionsBuilder.withMavenGoal",
             "JavaKindOptionsBuilder.withGradleTask",

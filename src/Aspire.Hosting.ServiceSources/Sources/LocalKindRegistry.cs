@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using Aspire.Hosting.ServiceSources.ExternalAppHost;
 using Aspire.Hosting.ServiceSources.Java;
 using Aspire.Hosting.ServiceSources.Messages;
 
@@ -28,6 +29,8 @@ internal sealed class LocalKindRegistry
 
     private static readonly Lazy<ILocalResourceKind> DefaultJava = new(() => new JavaLocalResourceKind());
     private static readonly Lazy<ILocalResourceKind> DefaultJavaScript = new(() => new JavaScriptLocalKind());
+
+    private static readonly Lazy<ILocalResourceKind> DefaultAppHost = new(() => new ExternalAppHostLocalKind());
 
     private readonly Dictionary<string, ILocalResourceKind> _handlers = new();
 
@@ -67,6 +70,7 @@ internal sealed class LocalKindRegistry
         {
             JavaLocalResourceKind.KindName => DefaultJava.Value,
             JavaScriptLocalKind.KindName => DefaultJavaScript.Value,
+            ExternalAppHostLocalKind.KindName => DefaultAppHost.Value,
             _ => null,
         };
         return handler is not null;
@@ -74,7 +78,7 @@ internal sealed class LocalKindRegistry
 
     /// <summary>
     /// Returns a trailing-space-terminated sentence naming the registered kind (or one of the
-    /// built-in <c>"dotnet"</c>/<c>"java"</c>/<c>"javascript"</c> kinds) that <paramref name="kind"/>
+    /// built-in <c>"dotnet"</c>/<c>"java"</c>/<c>"javascript"</c>/<c>"apphost"</c> kinds) that <paramref name="kind"/>
     /// differs from only by case, or an empty string when there is no such near match. Kind names
     /// are matched exactly — a casing slip would otherwise report only that the kind "is not
     /// registered", which sends the reader looking for a missing package instead of a typo.
@@ -84,7 +88,8 @@ internal sealed class LocalKindRegistry
         var candidates = _handlers.Keys
             .Append(LocalKinds.Dotnet)
             .Append(JavaLocalResourceKind.KindName)
-            .Append(JavaScriptLocalKind.KindName);
+            .Append(JavaScriptLocalKind.KindName)
+            .Append(ExternalAppHostLocalKind.KindName);
         var match = candidates.FirstOrDefault(k => string.Equals(k, kind, StringComparison.OrdinalIgnoreCase));
         return match is null ? default : Raw.Compose($"Kind names are case-sensitive — did you mean '{new Name(match)}'? ");
     }

@@ -1,2 +1,11 @@
 #nullable enable
 static Aspire.Hosting.ServiceSources.ServiceSourcesBuilderExtensions.UseInteractiveServiceConfiguration(this Aspire.Hosting.IDistributedApplicationBuilder! builder) -> Aspire.Hosting.IDistributedApplicationBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithArgs(string![]! args) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithEnvironment(string! name, string! value) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithLaunchProfile(string! launchProfile) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithPort(int port) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithProject(string! project) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithScheme(string! scheme) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHostServiceSourcesBuilderExtensions
+static Aspire.Hosting.ServiceSources.ExternalAppHostServiceSourcesBuilderExtensions.AsAppHost(this Aspire.Hosting.ServiceSources.Catalog.ServiceDefinitionBuilder! builder, System.Action<Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!>! configure) -> Aspire.Hosting.ServiceSources.Catalog.ServiceDefinitionBuilder!

@@ -24,6 +24,7 @@ public class AtsCallbackExportTests
     [InlineData(typeof(ServiceSourcesBuilderExtensions), nameof(ServiceSourcesBuilderExtensions.AddServiceCatalog))]
     [InlineData(typeof(JavaServiceSourcesBuilderExtensions), nameof(JavaServiceSourcesBuilderExtensions.AsJava))]
     [InlineData(typeof(JavaScriptServiceSourcesBuilderExtensions), nameof(JavaScriptServiceSourcesBuilderExtensions.AsJavaScript))]
+    [InlineData(typeof(ExternalAppHostServiceSourcesBuilderExtensions), nameof(ExternalAppHostServiceSourcesBuilderExtensions.AsAppHost))]
     public void NestedCallbackExports_RunOnABackgroundThread(Type type, string methodName)
     {
         var method = type.GetMethod(methodName)!;
