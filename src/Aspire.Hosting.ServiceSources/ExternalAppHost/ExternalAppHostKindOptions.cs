@@ -12,6 +12,16 @@ namespace Aspire.Hosting.ServiceSources.ExternalAppHost;
 internal sealed class ExternalAppHostKindOptions
 {
     /// <summary>
+    /// <c>run</c> (default) starts the other AppHost; <c>attach</c> never does and just uses whatever
+    /// serves <see cref="Host"/>:<see cref="Port"/>, with no checkout at all; <c>auto</c> attaches when
+    /// something already accepts connections there when the AppHost composes, and runs it otherwise.
+    /// </summary>
+    public string? Mode { get; set; }
+
+    /// <summary>The host an attached AppHost serves on. Defaults to <c>localhost</c>; only read when attaching.</summary>
+    public string? Host { get; set; }
+
+    /// <summary>
     /// The other AppHost's project file (<c>*.csproj</c>) or single-file AppHost (<c>*.cs</c>),
     /// relative to the checkout root. Required.
     /// </summary>
@@ -54,15 +64,31 @@ internal sealed class ExternalAppHostKindOptions
             ?? throw ServiceSourcesConfigurationException.For(
                 $"Service '{new Name(serviceName)}' has kind 'apphost' but its 'apphost:' block is missing or empty. It must name the other AppHost and the port it serves the service on, e.g. 'project: src/Orders.AppHost/Orders.AppHost.csproj' and 'port: 5100'.");
 
-        var (project, singleFile) = ValidateProject(serviceName, options.Project);
+        var mode = ValidateMode(serviceName, options.Mode);
+        var host = string.IsNullOrWhiteSpace(options.Host) ? "localhost" : options.Host.Trim();
+
+        // Attaching starts nothing, so there is no project to name.
+        var (project, singleFile) = mode == ExternalAppHostMode.Attach && string.IsNullOrWhiteSpace(options.Project)
+            ? ("", false)
+            : ValidateProject(serviceName, options.Project);
         var port = ValidatePort(serviceName, options.Port);
         var scheme = ValidateScheme(serviceName, options.Scheme);
         var launchProfile = string.IsNullOrWhiteSpace(options.LaunchProfile) ? null : options.LaunchProfile.Trim();
 
         var env = ValidateEnv(serviceName, options.Env);
 
-        return new ValidatedExternalAppHostOptions(project, singleFile, launchProfile, options.Args ?? [], env, port, scheme);
+        return new ValidatedExternalAppHostOptions(project, singleFile, launchProfile, options.Args ?? [], env, port, scheme, mode, host);
     }
+
+    private static ExternalAppHostMode ValidateMode(string serviceName, string? mode) =>
+        mode?.Trim().ToLowerInvariant() switch
+        {
+            null or "" or "run" => ExternalAppHostMode.Run,
+            "attach" => ExternalAppHostMode.Attach,
+            "auto" => ExternalAppHostMode.Auto,
+            _ => throw ServiceSourcesConfigurationException.For(
+                $"Service '{new Name(serviceName)}': apphost.mode value '{new Name(mode)}' is not supported — use 'run', 'attach' or 'auto'."),
+        };
 
     private static (string Project, bool SingleFile) ValidateProject(string serviceName, string? project)
     {
@@ -168,4 +194,13 @@ internal sealed record ValidatedExternalAppHostOptions(
     string[] Args,
     IReadOnlyDictionary<string, string> Env,
     int Port,
-    string Scheme);
+    string Scheme,
+    ExternalAppHostMode Mode,
+    string Host);
+
+internal enum ExternalAppHostMode
+{
+    Run,
+    Attach,
+    Auto,
+}

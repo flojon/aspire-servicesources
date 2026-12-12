@@ -14,6 +14,20 @@ public sealed class ExternalAppHostKindOptionsBuilder
     {
     }
 
+    /// <summary>"run" (default), "attach" (use an AppHost that is already running) or "auto" (attach when one is).</summary>
+    public ExternalAppHostKindOptionsBuilder WithMode(string mode)
+    {
+        _options.Mode = mode;
+        return this;
+    }
+
+    /// <summary>The host an attached AppHost serves on. Defaults to "localhost".</summary>
+    public ExternalAppHostKindOptionsBuilder WithHost(string host)
+    {
+        _options.Host = host;
+        return this;
+    }
+
     /// <summary>The other AppHost's <c>.csproj</c> or single-file <c>.cs</c>, relative to the checkout root.</summary>
     public ExternalAppHostKindOptionsBuilder WithProject(string project)
     {

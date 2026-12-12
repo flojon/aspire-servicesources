@@ -319,9 +319,11 @@ the `"path"` source, like any kind.
 
 | Key | Meaning |
 |---|---|
-| `project` | Required. The other AppHost's `.csproj`, or a single-file `.cs` AppHost, relative to the checkout and confined to it. |
+| `project` | Required unless `mode: attach`. The other AppHost's `.csproj`, or a single-file `.cs` AppHost, relative to the checkout and confined to it. |
 | `port` | Required. The **fixed** port the other AppHost serves the service on. |
 | `scheme` | `http` (default) or `https`. |
+| `mode` | `run` (default) starts it; `attach` uses one that is already running and starts nothing; `auto` attaches if something already accepts connections on `host:port`, otherwise starts it. |
+| `host` | Where an attached AppHost serves. Defaults to `localhost`. |
 | `launchProfile` | Passed as `--launch-profile`. |
 | `args` | Extra arguments for the other AppHost, passed after `--`. |
 | `env` | Environment variables for its process. |
@@ -329,6 +331,13 @@ the `"path"` source, like any kind.
 The process is `dotnet run --project <project>` (`--file` for a `.cs` AppHost), started from the
 project's directory. The other AppHost keeps its own orchestrator and its own dashboard; this AppHost
 only owns the process, so stopping yours stops it.
+
+**Already running.** With `mode: attach` the service is just `scheme://host:port` — nothing is cloned
+or started, and it behaves like a `url` service (consumers' `WaitFor` on it is dropped, since there
+is no resource to wait for). `mode: auto` makes one catalog entry work for both people: it probes
+`host:port` once, when the AppHost composes, and attaches if something answers, else runs the
+AppHost as above. The probe is a single moment — start the other AppHost *before* yours, and note
+that one which exits later is not restarted.
 
 Two things to know:
 

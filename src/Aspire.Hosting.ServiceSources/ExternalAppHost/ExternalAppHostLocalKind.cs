@@ -15,6 +15,38 @@ internal sealed class ExternalAppHostLocalKind : ILocalResourceKind
     /// <summary>The <c>kind:</c> value in <c>servicesources.yaml</c> this handler is registered for.</summary>
     public const string KindName = "apphost";
 
+    /// <summary>
+    /// When this service should be used as already running rather than started: its <c>mode</c> is
+    /// <c>attach</c>, or <c>auto</c> and something already accepts connections on its host and port.
+    /// Asked by the source before it pays for a checkout, because an attached AppHost needs none.
+    /// </summary>
+    /// <returns>The address to use, or <see langword="null"/> to run the AppHost.</returns>
+    internal static Uri? AttachTarget(string serviceName, object? rawConfig, Func<string, int, bool>? isListening = null)
+    {
+        var options = ExternalAppHostKindOptions.Parse(serviceName, rawConfig);
+        var attach = options.Mode switch
+        {
+            ExternalAppHostMode.Attach => true,
+            ExternalAppHostMode.Auto => (isListening ?? IsListening)(options.Host, options.Port),
+            _ => false,
+        };
+
+        return attach ? new UriBuilder(options.Scheme, options.Host, options.Port).Uri : null;
+    }
+
+    private static bool IsListening(string host, int port)
+    {
+        try
+        {
+            using var client = new System.Net.Sockets.TcpClient();
+            return client.ConnectAsync(host, port).Wait(TimeSpan.FromMilliseconds(500)) && client.Connected;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     public Type ResourceType => typeof(ServiceExecutableResource);
 
     /// <summary>
@@ -50,6 +82,13 @@ internal sealed class ExternalAppHostLocalKind : ILocalResourceKind
     private static AppHostPlan Plan(string serviceName, string repoRoot, object? rawConfig)
     {
         var options = ExternalAppHostKindOptions.Parse(serviceName, rawConfig);
+        if (options.Mode == ExternalAppHostMode.Attach)
+        {
+            // The source answers an attached service from AttachTarget before it gets here.
+            throw new InvalidOperationException(
+                $"Service '{serviceName}': an apphost in attach mode starts nothing, so there is no resource for the handler to build.");
+        }
+
         var projectPath = Path.GetFullPath(Path.Combine(repoRoot, options.Project));
 
         return new AppHostPlan(serviceName, options, projectPath);

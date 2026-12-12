@@ -51,10 +51,17 @@ internal sealed class UrlSource : ServiceSource<Uri>, IServiceSource
         ResolveUrl(input.ServiceName, input.Definition, input.Config);
 
     protected override IResourceBuilder<ServiceResource> Build(
-        IDistributedApplicationBuilder builder, SourceInput input, Uri uri)
-    {
-        var serviceName = input.ServiceName;
+        IDistributedApplicationBuilder builder, SourceInput input, Uri uri) =>
+        BuildFacade(builder, input.ServiceName, uri, "url");
 
+    /// <summary>
+    /// The unregistered facade for a service that is simply reachable at <paramref name="uri"/>. Shared
+    /// with the <c>apphost</c> kind's attach mode, which is the same shape reached through a
+    /// <c>"repository"</c> or <c>"path"</c> entry.
+    /// </summary>
+    internal static IResourceBuilder<ServiceResource> BuildFacade(
+        IDistributedApplicationBuilder builder, string serviceName, Uri uri, string source)
+    {
         var facade = new ServiceResource(serviceName);
         var endpoint = new EndpointAnnotation(
             ProtocolType.Tcp, uriScheme: uri.Scheme, name: uri.Scheme, transport: "http", port: uri.Port, targetPort: uri.Port)
@@ -69,7 +76,7 @@ internal sealed class UrlSource : ServiceSource<Uri>, IServiceSource
         UnregisteredServiceStartupGuard.EnsureRegistered(builder);
         UnregisteredServiceStartupGuard.TrackUrlService(builder, facade);
 
-        return ResolvedService.BridgeUnregistered(builder, facade, serviceName, "url");
+        return ResolvedService.BridgeUnregistered(builder, facade, serviceName, source);
     }
 
     /// <summary>

@@ -63,6 +63,11 @@ internal sealed class LocalProjectSource(IGitClient gitClient, IPrepareCommandRu
         // to the checkout, so without one in hand the check cannot be made at all.
         var handler = isDotnetKind ? null : ResolveKindHandler(builder, serviceName, definition);
 
+        if (handler is not null && TryAttachExternalAppHost(builder, serviceName, definition, "repository") is { } attached)
+        {
+            return attached;
+        }
+
         // Whether this package owns the checkout directory, which decides whether the service
         // inherits the catalog's prepare block at all and where its completion marker goes.
         var managedCheckout = LocalGitCheckout.IsManagedCheckout(config);
@@ -722,6 +727,24 @@ internal sealed class LocalProjectSource(IGitClient gitClient, IPrepareCommandRu
     /// resolved resource carries — <c>"repository"</c> here, or <c>"path"</c> for
     /// <see cref="PathSource"/>, which reuses this dispatch unchanged (design finding 1).
     /// </param>
+    /// <summary>
+    /// An <c>apphost</c> service that is to be used as already running needs no checkout, so the
+    /// source settles it before one is paid for and answers with the same facade a <c>"url"</c> service
+    /// gets. <see langword="null"/> for every other service.
+    /// </summary>
+    internal static IResourceBuilder<ServiceResource>? TryAttachExternalAppHost(
+        IDistributedApplicationBuilder builder, string serviceName, ServiceDefinition definition, string source)
+    {
+        if (!string.Equals(definition.Kind, ExternalAppHost.ExternalAppHostLocalKind.KindName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var target = ExternalAppHost.ExternalAppHostLocalKind.AttachTarget(serviceName, definition.KindOptions);
+
+        return target is null ? null : UrlSource.BuildFacade(builder, serviceName, target, source);
+    }
+
     internal static IResourceBuilder<ServiceResource> InvokeKindHandler(
         IDistributedApplicationBuilder builder, string serviceName, ServiceDefinition definition, string repoRoot,
         ILocalResourceKind handler, string source)

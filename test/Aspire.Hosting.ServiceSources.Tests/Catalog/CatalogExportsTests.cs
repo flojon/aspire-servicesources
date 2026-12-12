@@ -108,6 +108,8 @@ public class CatalogExportsTests
             $"{nameof(ServiceDefinitionBuilder)}.{CamelCase(nameof(ServiceDefinitionBuilder.WithBuildGroup))}",
             $"{nameof(ServiceCatalogBuilder)}.{CamelCase(nameof(ServiceCatalogBuilder.AddRepository))}",
             $"{nameof(RepositoryBuilder)}.{CamelCase(nameof(RepositoryBuilder.WithPrepare))}",
+            "ExternalAppHostKindOptionsBuilder.withMode",
+            "ExternalAppHostKindOptionsBuilder.withHost",
             "ExternalAppHostKindOptionsBuilder.withProject",
             "ExternalAppHostKindOptionsBuilder.withLaunchProfile",
             "ExternalAppHostKindOptionsBuilder.withArgs",

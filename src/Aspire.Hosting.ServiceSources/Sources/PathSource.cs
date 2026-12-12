@@ -84,6 +84,12 @@ internal sealed class PathSource(
         // directory it would have been judged against.
         var handler = isDotnetKind ? null : LocalProjectSource.ResolveKindHandler(builder, serviceName, definition);
 
+        if (handler is not null
+            && LocalProjectSource.TryAttachExternalAppHost(builder, serviceName, definition, Source) is { } attached)
+        {
+            return attached;
+        }
+
         if (isDotnetKind)
         {
             LocalProjectSource.ValidateProject(serviceName, definition.Project, Source);

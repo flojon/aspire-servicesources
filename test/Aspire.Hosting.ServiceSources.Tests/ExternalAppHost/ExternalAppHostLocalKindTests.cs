@@ -188,4 +188,59 @@ public class ExternalAppHostLocalKindTests
         Assert.Equal(5100, validated.Port);
         Assert.Equal("1", validated.Env["X"]);
     }
+
+    [Fact]
+    public void AttachTarget_RunMode_NeverAttaches_EvenWhenSomethingIsListening()
+    {
+        var block = Block(("project", "a/A.csproj"), ("port", 5100));
+
+        Assert.Null(ExternalAppHostLocalKind.AttachTarget("orders", block, (_, _) => true));
+    }
+
+    [Fact]
+    public void AttachTarget_AttachMode_NeedsNoProjectAndNeverProbes()
+    {
+        var target = ExternalAppHostLocalKind.AttachTarget(
+            "orders", Block(("mode", "attach"), ("port", 5100), ("scheme", "https"), ("host", "orders.local")),
+            (_, _) => throw new InvalidOperationException("must not probe"));
+
+        Assert.Equal(new Uri("https://orders.local:5100"), target);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void AttachTarget_AutoMode_AttachesOnlyWhenSomethingIsListening(bool listening, bool attaches)
+    {
+        string? probed = null;
+        var target = ExternalAppHostLocalKind.AttachTarget(
+            "orders", Block(("mode", "auto"), ("project", "a/A.csproj"), ("port", 5100)),
+            (host, port) => { probed = $"{host}:{port}"; return listening; });
+
+        Assert.Equal("localhost:5100", probed);
+        Assert.Equal(attaches, target is not null);
+    }
+
+    [Fact]
+    public void Parse_UnknownMode_IsRejected()
+    {
+        var ex = Assert.Throws<ServiceSourcesConfigurationException>(() =>
+            ExternalAppHostKindOptions.Parse("orders", Block(("mode", "sometimes"), ("project", "a/A.csproj"), ("port", 5100))));
+
+        Assert.Contains("'run', 'attach' or 'auto'", ex.Message);
+    }
+
+    [Fact]
+    public void Parse_RunModeStillRequiresAProject()
+    {
+        Assert.Throws<ServiceSourcesConfigurationException>(() =>
+            ExternalAppHostKindOptions.Parse("orders", Block(("mode", "auto"), ("port", 5100))));
+    }
+
+    [Fact]
+    public void Resolve_AttachMode_IsRefusedAtTheHandler_BecauseTheSourceAnswersIt()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            new ExternalAppHostLocalKind().Resolve(CreateBuilder(), "orders", RepoWith(), Block(("mode", "attach"), ("port", 5100))));
+    }
 }

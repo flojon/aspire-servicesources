@@ -28,7 +28,8 @@ never existed. Check the tag of the last release before adding one.
 - **`kind: apphost` runs another AppHost as a service.** A `"repository"` or `"path"` service can now
   point at a different Aspire AppHost (`apphost.project`, `apphost.port`), which is run with
   `dotnet run` as a child process and exposed as that service's endpoint. Declared in code with
-  `AsAppHost(...)`. See [Another AppHost](docs/guides/non-dotnet-services.md#another-apphost-kind-apphost).
+  `AsAppHost(...)`. `mode: attach` uses an AppHost that is already running instead (no checkout), and
+  `mode: auto` attaches only if one is. See [Another AppHost](docs/guides/non-dotnet-services.md#another-apphost-kind-apphost).
 - **`ServiceSources:CheckoutsDirectory` places managed checkouts outside the AppHost directory**
   ([#475]). Set it to an absolute local directory such as `C:\ss`, through the configuration key, the
   environment variable `ServiceSources__CheckoutsDirectory`, or `"checkoutsDirectory"` in

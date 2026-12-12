@@ -9,3 +9,5 @@ Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.
 Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithScheme(string! scheme) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
 Aspire.Hosting.ServiceSources.ExternalAppHostServiceSourcesBuilderExtensions
 static Aspire.Hosting.ServiceSources.ExternalAppHostServiceSourcesBuilderExtensions.AsAppHost(this Aspire.Hosting.ServiceSources.Catalog.ServiceDefinitionBuilder! builder, System.Action<Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!>! configure) -> Aspire.Hosting.ServiceSources.Catalog.ServiceDefinitionBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithHost(string! host) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
+Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder.WithMode(string! mode) -> Aspire.Hosting.ServiceSources.ExternalAppHost.ExternalAppHostKindOptionsBuilder!
