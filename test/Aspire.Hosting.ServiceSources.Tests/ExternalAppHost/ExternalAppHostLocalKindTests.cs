@@ -243,4 +243,47 @@ public class ExternalAppHostLocalKindTests
         Assert.Throws<InvalidOperationException>(() =>
             new ExternalAppHostLocalKind().Resolve(CreateBuilder(), "orders", RepoWith(), Block(("mode", "attach"), ("port", 5100))));
     }
+
+    [Fact]
+    public void TryShare_SameAppHostInTheSameCheckout_IsOwnedByTheFirstServiceOnly()
+    {
+        var builder = CreateBuilder();
+        var root = RepoWith();
+
+        Assert.Null(ExternalAppHostLocalKind.TryShare(
+            builder, "orders", root, Block(("project", "a/A.csproj"), ("port", 5100))));
+
+        var second = ExternalAppHostLocalKind.TryShare(
+            builder, "billing", root, Block(("project", "a/A.csproj"), ("port", 5200), ("scheme", "https")));
+
+        Assert.Equal(new Uri("https://localhost:5200"), second);
+        // The owner asking again (the eager path after a deferred one) is still the owner.
+        Assert.Null(ExternalAppHostLocalKind.TryShare(
+            builder, "orders", root, Block(("project", "a/A.csproj"), ("port", 5100))));
+    }
+
+    [Theory]
+    [InlineData("launchProfile", "https")]
+    [InlineData("args", new[] { "--other" })]
+    public void TryShare_DifferentLaunchSettings_AreSeparateProcesses(string key, object value)
+    {
+        var builder = CreateBuilder();
+        var root = RepoWith();
+        var first = Block(("project", "a/A.csproj"), ("port", 5100));
+        var second = Block(("project", "a/A.csproj"), ("port", 5200), (key, value is string[] a ? a.Cast<object>().ToList() : value));
+
+        Assert.Null(ExternalAppHostLocalKind.TryShare(builder, "orders", root, first));
+        Assert.Null(ExternalAppHostLocalKind.TryShare(builder, "billing", root, second));
+    }
+
+    [Fact]
+    public void TryShare_DifferentCheckoutOrBuilder_IsNotShared()
+    {
+        var block = Block(("project", "a/A.csproj"), ("port", 5100));
+        var builder = CreateBuilder();
+
+        Assert.Null(ExternalAppHostLocalKind.TryShare(builder, "orders", RepoWith(), block));
+        Assert.Null(ExternalAppHostLocalKind.TryShare(builder, "billing", RepoWith(), block));
+        Assert.Null(ExternalAppHostLocalKind.TryShare(CreateBuilder(), "orders", RepoWith(), block));
+    }
 }

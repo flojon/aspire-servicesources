@@ -493,6 +493,14 @@ internal sealed class LocalProjectSource(IGitClient gitClient, IPrepareCommandRu
         IDistributedApplicationBuilder builder, string serviceName, ServiceDefinition definition, string repoRoot,
         ILocalResourceKind handler)
     {
+        // A service sharing an AppHost process another service already owns has nothing to register
+        // cold: it is answered by the eager path, once the checkout is there, with no process of its own.
+        if (handler is ExternalAppHost.ExternalAppHostLocalKind
+            && ExternalAppHost.ExternalAppHostLocalKind.TryShare(builder, serviceName, repoRoot, definition.KindOptions) is not null)
+        {
+            return null;
+        }
+
         DeferredLocalResource? registration;
         try
         {
@@ -749,6 +757,12 @@ internal sealed class LocalProjectSource(IGitClient gitClient, IPrepareCommandRu
         IDistributedApplicationBuilder builder, string serviceName, ServiceDefinition definition, string repoRoot,
         ILocalResourceKind handler, string source)
     {
+        if (handler is ExternalAppHost.ExternalAppHostLocalKind
+            && ExternalAppHost.ExternalAppHostLocalKind.TryShare(builder, serviceName, repoRoot, definition.KindOptions) is { } shared)
+        {
+            return UrlSource.BuildFacade(builder, serviceName, shared, source);
+        }
+
         IResourceBuilder<IResourceWithServiceDiscovery>? resourceBuilder;
         try
         {

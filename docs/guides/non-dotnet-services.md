@@ -339,6 +339,14 @@ is no resource to wait for). `mode: auto` makes one catalog entry work for both 
 AppHost as above. The probe is a single moment — start the other AppHost *before* yours, and note
 that one which exits later is not restarted.
 
+**Several services, one AppHost.** An AppHost often serves more than one thing. Give each service its
+own `apphost:` block with its own `port`, and point them at the same `project` in the same checkout —
+services sharing a repository ([`WithSharedRepository`](repository.md)) already share one directory.
+The first such service starts the process; the others are treated as already running at their own
+port. Sharing needs the same project, `launchProfile`, `args` and `env`; if any differ they are
+separate processes. Because a later service is just an address, `WaitFor` on it is dropped, like a
+`url` service: wait on the first one if the order matters.
+
 Two things to know:
 
 - **Fixed port.** The other AppHost's endpoints are allocated by *its* orchestrator, which this

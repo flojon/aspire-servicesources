@@ -34,6 +34,44 @@ internal sealed class ExternalAppHostLocalKind : ILocalResourceKind
         return attach ? new UriBuilder(options.Scheme, options.Host, options.Port).Uri : null;
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        IDistributedApplicationBuilder, Dictionary<string, string>> Owners = new();
+
+    /// <summary>
+    /// Settles whether this service shares an AppHost process another service of this builder already
+    /// owns: the same project file, launch profile, arguments and environment, in the same checkout
+    /// directory (which services of one shared repository have in common). The first service to ask
+    /// owns the process and gets <see langword="null"/>; each later one gets the address the owner
+    /// serves its own port on, to be used as already running.
+    /// </summary>
+    /// <remarks>
+    /// Pure bookkeeping over <paramref name="repoRoot"/>, which is only ever used as a path — it is
+    /// the same string before and after the clone, so the deferred and eager paths agree on the key.
+    /// </remarks>
+    internal static Uri? TryShare(
+        IDistributedApplicationBuilder builder, string serviceName, string repoRoot, object? rawConfig)
+    {
+        var options = ExternalAppHostKindOptions.Parse(serviceName, rawConfig);
+        var key = string.Join(
+            '\0',
+            Path.GetFullPath(Path.Combine(repoRoot, options.Project)),
+            options.LaunchProfile ?? "",
+            string.Join('\u0001', options.Args),
+            string.Join('\u0001', options.Env.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key}={e.Value}")));
+
+        var owners = Owners.GetValue(builder, static _ => new Dictionary<string, string>());
+        lock (owners)
+        {
+            if (!owners.TryGetValue(key, out var owner) || string.Equals(owner, serviceName, StringComparison.Ordinal))
+            {
+                owners[key] = serviceName;
+                return null;
+            }
+        }
+
+        return new UriBuilder(options.Scheme, "localhost", options.Port).Uri;
+    }
+
     private static bool IsListening(string host, int port)
     {
         try
