@@ -207,7 +207,7 @@ docker exec "$consumer_id" wget -q -O - "${REACHABLE_URL}/get" | grep -q '"url"'
 log "PASS: a container referencing a 'url' service was handed the URL and could reach it"
 
 # The two forms that leave no annotation naming the service: an opaque WithEnvironment callback, and a
-# connection string built from the service's endpoint. Both used to fail to start without a word.
+# connection string built from the service's endpoint. Each container must start and receive the URL.
 wait_for_container() {
   local name="$1" id=""
   for _ in $(seq 1 60); do

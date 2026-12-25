@@ -30,12 +30,12 @@ internal sealed class UnconfiguredConfigureCommand(
         var interaction = services.GetService<IInteractionService>();
         if (interaction is null || !interaction.IsAvailable)
         {
-            return Failure("There is no dashboard to ask in, so the source cannot be chosen here.");
+            return CommandResults.Failure("There is no dashboard to ask in, so the source cannot be chosen here.");
         }
 
         if (Interlocked.CompareExchange(ref _open, 1, 0) != 0)
         {
-            return Failure($"The source dialog for '{service.ServiceName}' is already open.");
+            return CommandResults.Failure($"The source dialog for '{service.ServiceName}' is already open.");
         }
 
         try
@@ -47,7 +47,7 @@ internal sealed class UnconfiguredConfigureCommand(
 
             if (result.AlreadyOpen)
             {
-                return Failure($"The source dialog for '{service.ServiceName}' is already open.");
+                return CommandResults.Failure($"The source dialog for '{service.ServiceName}' is already open.");
             }
 
             if (result.Failed.Count > 0)
@@ -66,13 +66,11 @@ internal sealed class UnconfiguredConfigureCommand(
             var message = Raw.Compose(
                 $"The source dialog for '{new Name(service.ServiceName)}' failed: {Raw.Cause(ex)} Nothing more was saved.");
             ServiceSourcesLog.Warning(logger, $"{message}");
-            return Failure(message.ToString());
+            return CommandResults.Failure(message.ToString());
         }
         finally
         {
             Volatile.Write(ref _open, 0);
         }
     }
-
-    private static ExecuteCommandResult Failure(string message) => CommandResults.Failure(message);
 }

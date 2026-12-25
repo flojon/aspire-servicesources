@@ -64,7 +64,8 @@ never existed. Check the tag of the last release before adding one.
   startup with an error naming the container, the variable or argument and the service. Finding
   it runs the `WithEnvironment`/`WithArgs` callbacks of each container that references the service
   once at startup, ahead of DCP, without resolving any value they return; they run again when DCP
-  evaluates them.
+  evaluates them. The rewrite and the startup check do not run under `aspire publish`, which
+  leaves the container's references as written and refuses none of them.
 
 ### Changed
 
