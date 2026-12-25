@@ -40,6 +40,9 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" PrivateAssets="all" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.Java" PrivateAssets="all" />
     <PackageReference Include="Aspire.Hosting.Java" PrivateAssets="all" />
+    <!-- Aspire.Hosting.Java pulls in 10.0.14, which NuGet audit flags (GHSA-jhxf-6qff-p2jg).
+         PrivateAssets keeps it out of the nuspec; drop it once the preview moves past 10.0.15. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- The floor check for the two undeclared references, imported into a consuming project by

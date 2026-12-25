@@ -73,15 +73,15 @@ updates:
       # Dependabot cannot move it correctly on its own. Since #116 the root
       # Directory.Packages.props states it as $(AspireVersion) rather than a literal, so there
       # is no version here for the updater to rewrite in the first place; the id stays listed
-      # because the property it reads has a partner Dependabot cannot see either. That partner
+      # because the property it reads has a partner. That partner
       # is `<Sdk Name="Aspire.AppHost.Sdk" />` in DemoAppHost.csproj, whose version lives in
-      # global.json, and an MSBuild SDK reference is not a package reference for Dependabot to
-      # edit. Raising one without the other gives the AppHost package - and with it the DCP and
+      # global.json, which Dependabot does edit, so the SDK is ignored too. Raising one without the other gives the AppHost package - and with it the DCP and
       # dashboard packages the SDK pins to whatever version it resolves - a different version
       # from the SDK itself: the split Aspire family this repository warns consumers about, in
       # its own sample. Move $(AspireVersion) and global.json by hand, together - ci.yml's
       # `verify repo invariants` job fails if they part.
       - dependency-name: "Aspire.Hosting.AppHost"
+      - dependency-name: "Aspire.AppHost.Sdk"
       - dependency-name: "CommunityToolkit.Aspire.Hosting.Java"
       # Aspire's own Java integration, the alternative to the Community Toolkit's: a preview, and
       # a floor for the same reason (see the targets file's SERVICESOURCES003).
@@ -92,6 +92,8 @@ updates:
       # major bump (2.x -> 3.x) would put StreamJsonRpc on a MessagePack it was not built against,
       # so it moves by hand, once Aspire.Hosting does.
       - dependency-name: "MessagePack"
+      # The same kind of security pin, over what Aspire.Hosting.Java pulls in.
+      - dependency-name: "Microsoft.Bcl.Cryptography"
     schedule:
       interval: "weekly"
     # No automatic rebases. When main moves, Dependabot's rebase job for an open group PR has
