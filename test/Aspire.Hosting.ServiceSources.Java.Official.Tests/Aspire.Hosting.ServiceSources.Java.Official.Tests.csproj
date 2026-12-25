@@ -13,6 +13,9 @@
        AppHost that has only the official package installed. -->
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Java" />
+    <!-- Aspire.Hosting.Java pulls in 10.0.14, which NuGet audit flags (GHSA-jhxf-6qff-p2jg).
+         PrivateAssets keeps it out of the nuspec; drop it once the preview moves past 10.0.15. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" PrivateAssets="all" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />

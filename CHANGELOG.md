@@ -69,6 +69,10 @@ never existed. Check the tag of the last release before adding one.
 
 ### Changed
 
+- **The `YamlDotNet` minimum is now 18.1.2.** Earlier versions have a high severity advisory
+  ([GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)). An AppHost that pins an older
+  `YamlDotNet` directly fails to restore with a downgrade error; raise or remove the pin.
+
 - **A deferred `dotnet` service whose endpoints come from `Kestrel:Endpoints` now gets the same post-clone
   endpoint warning as one using `applicationUrl`** ([#398]). Aspire reads both while composing, so a cold
   checkout carries neither; the warning now also reads `Kestrel:Endpoints:*:Url` from the landed
